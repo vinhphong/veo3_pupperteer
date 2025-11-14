@@ -8,10 +8,12 @@ const EMAIL = process.env.GOOGLE_EMAIL || 'b10@khokho15.dpdns.org';
 const PASSWORD = process.env.GOOGLE_PASSWORD || 'Az123456@';
 const PROMPT = process.env.VEO_PROMPT || 'Create video cat playing with dog';
 const DOWNLOAD_ROOT = process.env.VEO_DOWNLOAD_DIR || path.resolve(process.cwd(), 'downloads');
+const SCREENSHOTS_DIR = path.resolve(process.cwd(), 'screenshots');
 const GEMINI_URL = 'https://gemini.google.com/u/1/app?hl=vi&pageId=none';
 
 async function ensureDownloadDir() {
   await fs.mkdir(DOWNLOAD_ROOT, { recursive: true });
+  await fs.mkdir(SCREENSHOTS_DIR, { recursive: true });
 }
 
 async function setDownloadBehavior(page) {
@@ -119,7 +121,7 @@ async function submitPrompt(page, prompt) {
   
   // Wait for prompt input and take screenshot
   await delay(2000);
-  await page.screenshot({ path: 'step1-veo-ready.png' });
+  await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'step1-veo-ready.png') });
   
   const inputHandle = await page.waitForSelector('[role="textbox"], textarea, input[type="text"]', {
     visible: true,
@@ -131,13 +133,13 @@ async function submitPrompt(page, prompt) {
   await page.keyboard.press('Backspace');
   await delay(500);
   await inputHandle.type(prompt, { delay: 80 });
-  await page.screenshot({ path: 'step2-prompt-typed.png' });
+  await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'step2-prompt-typed.png') });
 
   // Press Enter to submit
   console.log('Pressing Enter to submit prompt...');
   await page.keyboard.press('Enter');
   await delay(3000);
-  await page.screenshot({ path: 'step3-prompt-submitted.png' });
+  await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'step3-prompt-submitted.png') });
   console.log('Prompt submitted, waiting for result...');
 }
 
@@ -152,7 +154,7 @@ async function waitForVideoAndDownload(page) {
     attempts++;
     await delay(10000); // Wait 10 seconds between checks
     
-    await page.screenshot({ path: `step4-waiting-${attempts}.png` });
+    await page.screenshot({ path: path.join(SCREENSHOTS_DIR, `step4-waiting-${attempts}.png`) });
     console.log(`Check ${attempts}/${maxAttempts} - Looking for video...`);
     
     // Check if video exists
@@ -160,7 +162,7 @@ async function waitForVideoAndDownload(page) {
     if (video) {
       console.log('Video found!');
       await delay(3000);
-      await page.screenshot({ path: 'step5-video-ready.png' });
+      await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'step5-video-ready.png') });
       break;
     }
     
@@ -179,7 +181,7 @@ async function waitForVideoAndDownload(page) {
   }
   
   if (attempts >= maxAttempts) {
-    await page.screenshot({ path: 'step-timeout.png' });
+    await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'step-timeout.png') });
     throw new Error('Timeout: Video did not appear after 10 minutes');
   }
 
@@ -207,7 +209,7 @@ async function waitForVideoAndDownload(page) {
   }
 
   if (!downloadButton) {
-    await page.screenshot({ path: 'step6-no-download-button.png' });
+    await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'step6-no-download-button.png') });
     console.log('Download button not found. Keeping browser open for manual download...');
     console.log('Press Ctrl+C when done.');
     await delay(300000); // Wait 5 minutes for manual action
@@ -217,7 +219,7 @@ async function waitForVideoAndDownload(page) {
   console.log('Downloading video...');
   await downloadButton.click();
   await delay(5000);
-  await page.screenshot({ path: 'step7-download-clicked.png' });
+  await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'step7-download-clicked.png') });
   
   console.log(`Video download initiated. Check ${DOWNLOAD_ROOT} folder.`);
   console.log('Keeping browser open for 30 seconds to complete download...');
@@ -248,7 +250,7 @@ async function main() {
     console.log(`Workflow completed. File should be in: ${downloadedPath}`);
   } catch (err) {
     console.error('Error during automation:', err);
-    await page.screenshot({ path: 'error.png' }).catch(() => {});
+    await page.screenshot({ path: path.join(SCREENSHOTS_DIR, 'error.png') }).catch(() => {});
     console.log('\nKeeping browser open for 60 seconds for debugging...');
     await delay(60000);
     throw err;
